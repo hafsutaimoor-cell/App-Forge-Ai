@@ -1,0 +1,11 @@
+[build]
+  command = "npm run build"
+  functions = ""
+  publish = ".next"
+
+[deploy]
+  preview = true
+
+[[proxies]]
+  source = "/api/*"
+  destination = "https://your-backend-url.com/api/*"
