@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { useRouter } from "next/navigation";
 import Link from "next/link";
 import {
   LayoutDashboard,
@@ -18,6 +19,7 @@ import {
   Clock,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useToast } from "@/components/ui/use-toast";
 import {
   Drawer,
   DrawerContent,
@@ -47,6 +49,15 @@ const navigation = [
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   const [open, setOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(typeof window === "undefined" ? false : window.innerWidth < 768);
+  const router = useRouter();
+  const { toast } = useToast();
+
+  const handleSignOut = () => {
+    localStorage.removeItem("token");
+    localStorage.removeItem("user");
+    toast({ title: "Signed out", description: "You have been logged out successfully" });
+    router.push("/login");
+  };
 
   const user = {
     name: "John Doe",
@@ -55,7 +66,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   };
 
   return (
-    <div className="flex h-screen bg-slate-50 dark:bg-slate-950 overflow-hidden">
+    <div className="flex min-h-screen bg-slate-50 dark:bg-slate-950 overflow-y-auto">
       {/* Mobile drawer */}
       <Drawer open={open} onOpenChange={setOpen}>
         <DrawerContent className="sm:hidden">
@@ -121,7 +132,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       )}
 
       {/* Main content */}
-      <div className="flex-1 flex flex-col overflow-hidden relative">
+      <div className="flex-1 flex flex-col min-h-0 relative">
         {/* Top bar */}
         <header className="flex items-center justify-between px-6 py-4 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 z-10 shrink-0">
           <div className="flex items-center gap-4">
@@ -156,7 +167,9 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                   <DropdownMenuItem>Account settings</DropdownMenuItem>
                   <DropdownMenuItem>AI Connection Center</DropdownMenuItem>
                   <DropdownMenuSeparator />
-                  <DropdownMenuItem className="text-destructive">Sign out</DropdownMenuItem>
+                  <DropdownMenuItem className="text-destructive" onClick={handleSignOut}>
+                    Sign out
+                  </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
             </div>

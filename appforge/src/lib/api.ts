@@ -47,6 +47,10 @@ class ApiClient {
     return this.request("/api/auth/me");
   }
 
+  async logout() {
+    return this.request("/api/auth/logout", { method: "POST" });
+  }
+
   // Projects
   async listProjects() {
     return this.request("/api/projects");

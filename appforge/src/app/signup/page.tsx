@@ -19,16 +19,19 @@ export default function SignupPage() {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
   const router = useRouter();
   const { toast } = useToast();
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
+    setLoading(true);
+    setError("");
     if (password !== confirmPassword) {
-      toast({ title: "Password mismatch", description: "Passwords do not match", variant: "destructive" });
+      setError("Passwords do not match");
+      setLoading(false);
       return;
     }
-    setLoading(true);
     try {
       const data = await api.register({ name, email, password });
       if (data.id) {
@@ -36,15 +39,25 @@ export default function SignupPage() {
         router.push("/login");
       }
     } catch (err: any) {
-      toast({ title: "Signup failed", description: err.message || "Something went wrong", variant: "destructive" });
+      const msg = err.response?.data?.detail || err.message || "Something went wrong";
+      setError(msg);
+      toast({ title: "Signup failed", description: msg, variant: "destructive" });
     } finally {
       setLoading(false);
     }
   };
 
+  const handleGoogleLogin = () => {
+    toast({ title: "Google Sign-up", description: "Google OAuth is being configured. Please use email/password for now.", variant: "default" });
+  };
+
+  const handleGithubLogin = () => {
+    toast({ title: "GitHub Sign-up", description: "GitHub OAuth is being configured. Please use email/password for now.", variant: "default" });
+  };
+
   return (
-    <div className="min-h-screen flex items-center justify-center bg-slate-50 dark:bg-slate-950 px-4 py-12">
-      <Card className="w-full max-w-md shadow-2xl border-slate-200 dark:border-slate-800">
+    <div className="min-h-screen flex items-center justify-center bg-slate-50 dark:bg-slate-950 px-4 py-8 sm:py-12">
+      <Card className="w-full max-w-md shadow-2xl border-slate-200 dark:border-slate-800 mx-auto">
         <CardHeader className="text-center">
           <div className="flex items-center justify-center gap-2 mb-4">
             <div className="w-10 h-10 bg-gradient-to-br from-indigo-600 to-blue-500 rounded-lg flex items-center justify-center shadow-lg shadow-indigo-500/30">
@@ -56,6 +69,12 @@ export default function SignupPage() {
           <CardDescription>Start building Android apps in the cloud. No credit card required.</CardDescription>
         </CardHeader>
         <CardContent>
+          {error && (
+            <div className="mb-4 p-4 bg-red-50 dark:bg-red-900/20 border border-red-100 dark:border-red-800 rounded-lg">
+              <h3 className="text-sm font-medium text-red-800 dark:text-red-400">Signup Failed</h3>
+              <p className="text-xs text-red-600 dark:text-red-300 mt-1">{error}</p>
+            </div>
+          )}
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="space-y-2">
               <Label htmlFor="name">Full name</Label>
@@ -124,18 +143,18 @@ export default function SignupPage() {
             Or continue with
           </Separator>
           <div className="grid grid-cols-2 gap-3">
-            <Button variant="outline" className="w-full h-11 flex items-center justify-center gap-2" onClick={() => {}}>
+            <Button variant="outline" className="w-full h-11 flex items-center justify-center gap-2" onClick={handleGithubLogin}>
               <GitBranch className="w-4 h-4" />
               GitHub
             </Button>
-            <Button variant="outline" className="w-full h-11 flex items-center justify-center gap-2" onClick={() => {}}>
+            <Button variant="outline" className="w-full h-11 flex items-center justify-center gap-2" onClick={handleGoogleLogin}>
               <GoogleIcon className="w-4 h-4" />
               Google
             </Button>
           </div>
           <p className="text-center text-sm text-slate-600 dark:text-slate-400">
             Already have an account?{" "}
-            <Link href="/login" className="font-medium text-indigo-600 dark:text-indigo-400 hover:text-indigo-500 dark:hover:text-indigo-300">
+            <Link href="/login" className="font-medium text-indigo-600 dark:text-indigo-400 hover:text-indigo-500 dark:hover:text-indigo-300 underline underline-offset-4">
               Sign in
             </Link>
           </p>

@@ -17,12 +17,14 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
   const router = useRouter();
   const { toast } = useToast();
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setLoading(true);
+    setError("");
     try {
       const data = await api.login({ email, password });
       if (data.token) {
@@ -32,15 +34,30 @@ export default function LoginPage() {
         router.push("/dashboard");
       }
     } catch (err: any) {
-      toast({ title: "Login failed", description: err.message || "Invalid credentials", variant: "destructive" });
+      const msg = err.response?.data?.detail || err.message || "Invalid email or password";
+      setError(msg);
+      toast({ title: "Login failed", description: msg, variant: "destructive" });
     } finally {
       setLoading(false);
     }
   };
 
+  const handleGoogleLogin = () => {
+    toast({ title: "Google Sign-in", description: "Google OAuth is being configured. Please use email/password for now.", variant: "default" });
+  };
+
+  const handleGithubLogin = () => {
+    toast({ title: "GitHub Sign-in", description: "GitHub OAuth is being configured. Please use email/password for now.", variant: "default" });
+  };
+
+  const handleForgotPassword = (e: React.MouseEvent) => {
+    e.preventDefault();
+    toast({ title: "Forgot Password", description: "Password reset flow is being configured. Please contact support.", variant: "default" });
+  };
+
   return (
-    <div className="min-h-screen flex items-center justify-center bg-slate-50 dark:bg-slate-950 px-4 py-12">
-      <Card className="w-full max-w-md shadow-2xl border-slate-200 dark:border-slate-800">
+    <div className="min-h-screen flex items-center justify-center bg-slate-50 dark:bg-slate-950 px-4 py-8 sm:py-12">
+      <Card className="w-full max-w-md shadow-2xl border-slate-200 dark:border-slate-800 mx-auto">
         <CardHeader className="text-center">
           <div className="flex items-center justify-center gap-2 mb-4">
             <div className="w-10 h-10 bg-gradient-to-br from-indigo-600 to-blue-500 rounded-lg flex items-center justify-center shadow-lg shadow-indigo-500/30">
@@ -52,6 +69,12 @@ export default function LoginPage() {
           <CardDescription>Sign in to your AppForge AI dashboard to manage your builds.</CardDescription>
         </CardHeader>
         <CardContent>
+          {error && (
+            <div className="mb-4 p-4 bg-red-50 dark:bg-red-900/20 border border-red-100 dark:border-red-800 rounded-lg">
+              <h3 className="text-sm font-medium text-red-800 dark:text-red-400">Login Failed</h3>
+              <p className="text-xs text-red-600 dark:text-red-300 mt-1">{error}</p>
+            </div>
+          )}
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="space-y-2">
               <Label htmlFor="email">Email address</Label>
@@ -91,7 +114,7 @@ export default function LoginPage() {
                 <input type="checkbox" className="rounded border-slate-300 dark:border-slate-600 text-indigo-600 focus:ring-indigo-500" />
                 <span className="text-slate-600 dark:text-slate-400">Remember me</span>
               </label>
-              <Link href="#" className="text-indigo-600 dark:text-indigo-400 font-medium hover:text-indigo-500 dark:hover:text-indigo-300">
+              <Link href="#" onClick={handleForgotPassword} className="text-indigo-600 dark:text-indigo-400 font-medium hover:text-indigo-500 dark:hover:text-indigo-300 underline underline-offset-4">
                 Forgot password?
               </Link>
             </div>
@@ -105,18 +128,18 @@ export default function LoginPage() {
             Or continue with
           </Separator>
           <div className="grid grid-cols-2 gap-3">
-            <Button variant="outline" className="w-full h-11 flex items-center justify-center gap-2" onClick={() => {}}>
+            <Button variant="outline" className="w-full h-11 flex items-center justify-center gap-2" onClick={handleGithubLogin}>
               <GitBranch className="w-4 h-4" />
               GitHub
             </Button>
-            <Button variant="outline" className="w-full h-11 flex items-center justify-center gap-2" onClick={() => {}}>
+            <Button variant="outline" className="w-full h-11 flex items-center justify-center gap-2" onClick={handleGoogleLogin}>
               <GoogleIcon className="w-4 h-4" />
               Google
             </Button>
           </div>
           <p className="text-center text-sm text-slate-600 dark:text-slate-400">
             Don't have an account?{" "}
-            <Link href="/signup" className="font-medium text-indigo-600 dark:text-indigo-400 hover:text-indigo-500 dark:hover:text-indigo-300">
+            <Link href="/signup" className="font-medium text-indigo-600 dark:text-indigo-400 hover:text-indigo-500 dark:hover:text-indigo-300 underline underline-offset-4">
               Create one
             </Link>
           </p>

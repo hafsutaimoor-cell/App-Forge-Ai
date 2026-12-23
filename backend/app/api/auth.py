@@ -116,3 +116,10 @@ async def me(current_user: models.User = Depends(get_current_user)):
         "email": current_user.email,
         "name": current_user.name,
     }
+
+
+@router.post("/logout")
+async def logout():
+    # JWT is stateless; client should clear token. This endpoint
+    # exists for API completeness and future token blacklisting.
+    return {"message": "Logged out successfully"}

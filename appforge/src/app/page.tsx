@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -28,12 +29,17 @@ import {
 export default function HomePage() {
   const [email, setEmail] = useState("");
   const [loading, setLoading] = useState(false);
+  const router = useRouter();
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setLoading(true);
     await new Promise((r) => setTimeout(r, 1200));
     setLoading(false);
+  };
+
+  const handleStartBuilding = () => {
+    router.push("/upload");
   };
 
   return (
@@ -101,7 +107,10 @@ export default function HomePage() {
                   all from your browser.
                 </p>
                 <div className="flex flex-col sm:flex-row gap-4 pt-4">
-                  <button className="flex-1 flex items-center justify-center gap-2 px-8 py-4 bg-indigo-600 hover:bg-indigo-700 text-white text-lg font-medium rounded-xl transition-colors shadow-xl shadow-indigo-500/25">
+                  <button
+                    onClick={handleStartBuilding}
+                    className="flex-1 flex items-center justify-center gap-2 px-8 py-4 bg-indigo-600 hover:bg-indigo-700 text-white text-lg font-medium rounded-xl transition-colors shadow-xl shadow-indigo-500/25"
+                  >
                     <Play className="w-5 h-5" />
                     Start building
                   </button>
@@ -278,7 +287,7 @@ export default function HomePage() {
         <section className="py-24">
           <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="rounded-3xl bg-gradient-to-br from-indigo-600 to-blue-600 p-8 md:p-12 text-white shadow-xl shadow-indigo-500/30 overflow-hidden relative">
-              <div className="absolute top-0 right-0 -mt-10 -mr-10 w-64 h-64 bg-blue-500 rounded-full mix-blend-multiply filter blur-[128px] opacity-40"></div>
+              <div className="absolute top-0 right-0 -mt-10 -mr-10 w-64 h-64 bg-blue-500 rounded-full mix-blend-multiply filter blur-[128px] opacity-40" suppressHydrationWarning></div>
               <h2 className="text-3xl font-bold mb-4">Ready to ship your first build?</h2>
               <p className="text-indigo-100 mb-8 max-w-lg">
                 Join hundreds of developers shipping Android apps faster with AppForge AI.
