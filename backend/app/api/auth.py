@@ -8,6 +8,7 @@ import bcrypt
 from jose import JWTError, jwt
 from datetime import datetime, timedelta
 import os
+import requests
 
 # Create tables
 Base.metadata.create_all(bind=engine)
@@ -19,6 +20,13 @@ SECRET_KEY = os.getenv("SECRET_KEY", "appforge-secret-key-change-in-production")
 ALGORITHM = "HS256"
 ACCESS_TOKEN_EXPIRE_MINUTES = 30
 
+# OAuth Provider Configs
+GOOGLE_CLIENT_ID = os.getenv("GOOGLE_CLIENT_ID", "")
+GOOGLE_CLIENT_SECRET = os.getenv("GOOGLE_CLIENT_SECRET", "")
+GITHUB_CLIENT_ID = os.getenv("GITHUB_CLIENT_ID", "")
+GITHUB_CLIENT_SECRET = os.getenv("GITHUB_CLIENT_SECRET", "")
+FRONTEND_URL = os.getenv("FRONTEND_URL", "http://localhost:3000")
+
 
 class RegisterRequest(BaseModel):
     email: str
@@ -29,6 +37,14 @@ class RegisterRequest(BaseModel):
 class LoginRequest(BaseModel):
     email: str
     password: str
+
+
+class GoogleAuthRequest(BaseModel):
+    access_token: str
+
+
+class GitHubAuthRequest(BaseModel):
+    code: str
 
 
 def get_db():
@@ -72,6 +88,22 @@ def get_current_user(
     return user
 
 
+def get_or_create_oauth_user(db: Session, email: str, name: str, provider: str):
+    """Get existing user or create new one from OAuth provider."""
+    user = db.query(models.User).filter(models.User.email == email).first()
+    if user:
+        return user
+    user = models.User(
+        email=email,
+        name=name,
+        password_hash=get_password_hash(os.urandom(32).hex()),  # Random password for OAuth users
+    )
+    db.add(user)
+    db.commit()
+    db.refresh(user)
+    return user
+
+
 @router.post("/register")
 async def register(data: RegisterRequest, db: Session = Depends(get_db)):
     try:
@@ -107,6 +139,150 @@ async def login(data: LoginRequest, db: Session = Depends(get_db)):
         "name": user.name,
         "token": access_token,
     }
+
+
+@router.post("/auth/google")
+async def google_auth(data: GoogleAuthRequest, db: Session = Depends(get_db)):
+    """Authenticate user with Google OAuth access token."""
+    if not GOOGLE_CLIENT_ID:
+        raise HTTPException(status_code=500, detail="Google OAuth not configured")
+
+    try:
+        # Verify the Google access token
+        token_info_url = f"https://oauth2.googleapis.com/tokeninfo?access_token={data.access_token}"
+        response = requests.get(token_info_url)
+        if response.status_code != 200:
+            raise HTTPException(status_code=401, detail="Invalid Google access token")
+
+        token_info = response.json()
+
+        # Verify the audience matches our client ID
+        if token_info.get("audience") != GOOGLE_CLIENT_ID:
+            raise HTTPException(status_code=401, detail="Invalid Google client ID")
+
+        email = token_info.get("email")
+        name = token_info.get("name", email)
+
+        if not email:
+            raise HTTPException(status_code=401, detail="No email from Google")
+
+        user = get_or_create_oauth_user(db, email, name, "google")
+        access_token = create_access_token(data={"sub": user.email})
+        return {
+            "id": user.id,
+            "email": user.email,
+            "name": user.name,
+            "token": access_token,
+        }
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Google auth error: {str(e)}")
+
+
+@router.post("/auth/github")
+async def github_auth(data: GitHubAuthRequest, db: Session = Depends(get_db)):
+    """Authenticate user with GitHub OAuth code."""
+    if not GITHUB_CLIENT_ID or not GITHUB_CLIENT_SECRET:
+        raise HTTPException(status_code=500, detail="GitHub OAuth not configured")
+
+    try:
+        # Exchange code for access token
+        token_response = requests.post(
+            "https://github.com/login/oauth/access_token",
+            data={
+                "client_id": GITHUB_CLIENT_ID,
+                "client_secret": GITHUB_CLIENT_SECRET,
+                "code": data.code,
+            },
+            headers={"Accept": "application/json"},
+        )
+        if token_response.status_code != 200:
+            raise HTTPException(status_code=401, detail="Failed to exchange GitHub code")
+
+        token_data = token_response.json()
+        access_token = token_data.get("access_token")
+        if not access_token:
+            raise HTTPException(status_code=401, detail="No access token from GitHub")
+
+        # Get user info from GitHub
+        user_response = requests.get(
+            "https://api.github.com/user",
+            headers={"Authorization": f"Bearer {access_token}"},
+        )
+        if user_response.status_code != 200:
+            raise HTTPException(status_code=401, detail="Failed to get GitHub user info")
+
+        user_info = user_response.json()
+        email = user_info.get("email")
+        name = user_info.get("name") or user_info.get("login") or email
+
+        if not email:
+            # GitHub might not return email directly, try the emails endpoint
+            emails_response = requests.get(
+                "https://api.github.com/user/emails",
+                headers={"Authorization": f"Bearer {access_token}"},
+            )
+            if emails_response.status_code == 200:
+                emails = emails_response.json()
+                primary_email = next(
+                    (e for e in emails if e.get("primary")), None
+                )
+                if primary_email:
+                    email = primary_email.get("email")
+
+        if not email:
+            raise HTTPException(status_code=401, detail="No email from GitHub")
+
+        user = get_or_create_oauth_user(db, email, name, "github")
+        access_token_jwt = create_access_token(data={"sub": user.email})
+        return {
+            "id": user.id,
+            "email": user.email,
+            "name": user.name,
+            "token": access_token_jwt,
+        }
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"GitHub auth error: {str(e)}")
+
+
+@router.get("/auth/google/url")
+async def google_auth_url():
+    """Get Google OAuth authorization URL."""
+    if not GOOGLE_CLIENT_ID:
+        raise HTTPException(status_code=500, detail="Google OAuth not configured")
+
+    scope = "openid email profile"
+    redirect_uri = f"{FRONTEND_URL}/auth/google/callback"
+    auth_url = (
+        f"https://accounts.google.com/o/oauth2/v2/auth"
+        f"?client_id={GOOGLE_CLIENT_ID}"
+        f"&redirect_uri={redirect_uri}"
+        f"&response_type=code"
+        f"&scope={scope}"
+        f"&access_type=offline"
+        f"&prompt=consent"
+    )
+    return {"auth_url": auth_url}
+
+
+@router.get("/auth/github/url")
+async def github_auth_url():
+    """Get GitHub OAuth authorization URL."""
+    if not GITHUB_CLIENT_ID:
+        raise HTTPException(status_code=500, detail="GitHub OAuth not configured")
+
+    scope = "user:email"
+    redirect_uri = f"{FRONTEND_URL}/auth/github/callback"
+    auth_url = (
+        f"https://github.com/login/oauth/authorize"
+        f"?client_id={GITHUB_CLIENT_ID}"
+        f"&redirect_uri={redirect_uri}"
+        f"&scope={scope}"
+    )
+    return {"auth_url": auth_url}
 
 
 @router.get("/me")

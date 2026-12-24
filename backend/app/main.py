@@ -1,4 +1,4 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from app.api import auth, projects, builds, ai, reports, downloads, ai_fix, qa
 from app.middleware.rate_limit import RateLimitMiddleware
@@ -46,3 +46,43 @@ async def root():
 @app.get("/api/health")
 async def health():
     return {"status": "healthy"}
+
+
+# --- OAuth URL Endpoints ---
+@app.get("/api/auth/google/url")
+async def google_auth_url():
+    """Get Google OAuth authorization URL."""
+    GOOGLE_CLIENT_ID = os.getenv("GOOGLE_CLIENT_ID", "")
+    if not GOOGLE_CLIENT_ID:
+        raise HTTPException(status_code=500, detail="Google OAuth not configured")
+    FRONTEND_URL = os.getenv("FRONTEND_URL", "http://localhost:3000")
+    scope = "openid email profile"
+    redirect_uri = f"{FRONTEND_URL}/auth/google/callback"
+    auth_url = (
+        f"https://accounts.google.com/o/oauth2/v2/auth"
+        f"?client_id={GOOGLE_CLIENT_ID}"
+        f"&redirect_uri={redirect_uri}"
+        f"&response_type=code"
+        f"&scope={scope}"
+        f"&access_type=offline"
+        f"&prompt=consent"
+    )
+    return {"auth_url": auth_url}
+
+
+@app.get("/api/auth/github/url")
+async def github_auth_url():
+    """Get GitHub OAuth authorization URL."""
+    GITHUB_CLIENT_ID = os.getenv("GITHUB_CLIENT_ID", "")
+    if not GITHUB_CLIENT_ID:
+        raise HTTPException(status_code=500, detail="GitHub OAuth not configured")
+    FRONTEND_URL = os.getenv("FRONTEND_URL", "http://localhost:3000")
+    scope = "user:email"
+    redirect_uri = f"{FRONTEND_URL}/auth/github/callback"
+    auth_url = (
+        f"https://github.com/login/oauth/authorize"
+        f"?client_id={GITHUB_CLIENT_ID}"
+        f"&redirect_uri={redirect_uri}"
+        f"&scope={scope}"
+    )
+    return {"auth_url": auth_url}
