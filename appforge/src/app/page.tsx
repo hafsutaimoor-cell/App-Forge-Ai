@@ -39,7 +39,12 @@ export default function HomePage() {
   };
 
   const handleStartBuilding = () => {
-    router.push("/upload");
+    const token = localStorage.getItem("token");
+    if (token) {
+      router.push("/upload");
+    } else {
+      router.push("/login");
+    }
   };
 
   return (
@@ -62,9 +67,6 @@ export default function HomePage() {
               </Link>
               <Link href="#features" className="hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors">
                 Features
-              </Link>
-              <Link href="#pricing" className="hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors">
-                Pricing
               </Link>
             </div>
             <div className="flex items-center gap-3">
@@ -293,7 +295,10 @@ export default function HomePage() {
                 Join hundreds of developers shipping Android apps faster with AppForge AI.
               </p>
               <div className="flex flex-col sm:flex-row gap-4">
-                <button className="flex-1 flex items-center justify-center gap-2 px-8 py-4 bg-white text-indigo-600 hover:bg-indigo-50 text-lg font-medium rounded-xl transition-colors">
+                <button
+                  onClick={handleStartBuilding}
+                  className="flex-1 flex items-center justify-center gap-2 px-8 py-4 bg-white text-indigo-600 hover:bg-indigo-50 text-lg font-medium rounded-xl transition-colors"
+                >
                   Start building free
                 </button>
                 <Link href="#how-it-works" className="flex-1 flex items-center justify-center gap-2 px-8 py-4 border border-white/30 hover:bg-white/10 text-white text-lg font-medium rounded-xl transition-colors">

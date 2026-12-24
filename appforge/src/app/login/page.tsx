@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Mail, Lock, Eye, EyeOff, ArrowRight, GitBranch, Mail as GoogleIcon } from "lucide-react";
+import { Mail, Lock, Eye, EyeOff, ArrowRight, ArrowLeft, GitBranch, Mail as GoogleIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -57,7 +57,14 @@ export default function LoginPage() {
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-slate-50 dark:bg-slate-950 px-4 py-8 sm:py-12">
-      <Card className="w-full max-w-md shadow-2xl border-slate-200 dark:border-slate-800 mx-auto">
+      <div className="max-w-md mx-auto w-full">
+        <div className="flex items-center gap-2 mb-6">
+          <Link href="/" className="flex items-center gap-1 text-sm text-indigo-600 dark:text-indigo-400 hover:text-indigo-500 dark:hover:text-indigo-300">
+            <ArrowLeft className="w-3 h-3" />
+            Back to Home
+          </Link>
+        </div>
+        <Card className="w-full shadow-2xl border-slate-200 dark:border-slate-800 mx-auto">
         <CardHeader className="text-center">
           <div className="flex items-center justify-center gap-2 mb-4">
             <div className="w-10 h-10 bg-gradient-to-br from-indigo-600 to-blue-500 rounded-lg flex items-center justify-center shadow-lg shadow-indigo-500/30">
@@ -145,6 +152,7 @@ export default function LoginPage() {
           </p>
         </CardFooter>
       </Card>
-    </div>
+        </div>
+      </div>
   );
 }

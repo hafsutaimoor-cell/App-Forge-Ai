@@ -14,6 +14,7 @@ import {
   Clock,
   BarChart3,
   Settings,
+  Home,
 } from "lucide-react";
 import Link from "next/link";
 import { api } from "@/lib/api";
@@ -28,13 +29,20 @@ export default function DashboardPage() {
   });
   const [recentBuilds, setRecentBuilds] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
   const { toast } = useToast();
 
   useEffect(() => {
+    const token = localStorage.getItem("token");
+    setIsAuthenticated(!!token);
     loadData();
   }, []);
 
   const loadData = async () => {
+    if (!isAuthenticated) {
+      setLoading(false);
+      return;
+    }
     try {
       const [projects, builds] = await Promise.all([
         api.listProjects().catch(() => []),
@@ -66,6 +74,19 @@ export default function DashboardPage() {
     return (
       <div className="flex items-center justify-center h-64">
         <Clock className="w-8 h-8 text-slate-400 animate-spin" />
+      </div>
+    );
+  }
+
+  if (!isAuthenticated) {
+    return (
+      <div className="flex flex-col items-center justify-center min-h-[60vh] text-center px-4">
+        <Home className="w-12 h-12 text-slate-400 mb-4" />
+        <h1 className="text-2xl font-bold text-slate-900 dark:text-white mb-2">Please sign in</h1>
+        <p className="text-slate-600 dark:text-slate-400 mb-6">You need to sign in to access the dashboard.</p>
+        <Link href="/login" className="px-6 py-3 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg font-medium transition-colors">
+          Sign In
+        </Link>
       </div>
     );
   }

@@ -25,6 +25,7 @@ import {
 import Link from "next/link";
 import { api } from "@/lib/api";
 import { useToast } from "@/components/ui/use-toast";
+import { useRouter } from "next/navigation";
 
 const frameworks = [
   { value: "flutter", label: "Flutter", icon: Layers },
@@ -44,7 +45,17 @@ export default function UploadPage() {
   const [uploading, setUploading] = useState(false);
   const [building, setBuilding] = useState(false);
   const [buildResult, setBuildResult] = useState<any>(null);
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const router = useRouter();
   const { toast: showToast } = useToast();
+
+  useEffect(() => {
+    const token = localStorage.getItem("token");
+    setIsAuthenticated(!!token);
+    if (!token) {
+      router.push("/login");
+    }
+  }, [router]);
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files?.[0]) setFile(e.target.files[0]);

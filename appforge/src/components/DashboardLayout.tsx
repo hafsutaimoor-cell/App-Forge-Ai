@@ -17,6 +17,7 @@ import {
   ChevronRight,
   Activity,
   Clock,
+  Home,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/use-toast";
@@ -37,6 +38,7 @@ import {
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 
 const navigation = [
+  { name: "Home", href: "/", icon: Home },
   { name: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
   { name: "Projects", href: "/projects", icon: LayoutDashboard },
   { name: "Upload Code", href: "/upload", icon: Upload },
@@ -52,17 +54,36 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const router = useRouter();
   const { toast } = useToast();
 
+  const [user, setUser] = useState({
+    name: "User",
+    email: "user@example.com",
+  });
+
+  useEffect(() => {
+    const savedUser = localStorage.getItem("user");
+    if (savedUser) {
+      try {
+        setUser(JSON.parse(savedUser));
+      } catch {
+        setUser({ name: "User", email: "user@example.com" });
+      }
+    }
+  }, []);
+
   const handleSignOut = () => {
     localStorage.removeItem("token");
     localStorage.removeItem("user");
+    setUser({ name: "User", email: "user@example.com" });
     toast({ title: "Signed out", description: "You have been logged out successfully" });
     router.push("/login");
   };
 
-  const user = {
-    name: "John Doe",
-    email: "john@example.com",
-    image: undefined,
+  const handleAccountSettings = () => {
+    toast({ title: "Account Settings", description: "Account settings page coming soon", variant: "default" });
+  };
+
+  const handleAiConnection = () => {
+    router.push("/ai-settings");
   };
 
   return (
@@ -89,20 +110,31 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                 </Link>
               );
             })}
+            <div className="mt-4 p-4 border-t border-slate-200 dark:border-slate-800">
+              <div className="flex items-center gap-3 p-3 rounded-xl bg-slate-100 dark:bg-slate-800/50 cursor-pointer" onClick={handleSignOut}>
+                <Avatar className="h-8 w-8">
+                  <AvatarFallback>{user.name.charAt(0).toUpperCase()}</AvatarFallback>
+                </Avatar>
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-medium text-slate-900 dark:text-white truncate">{user.name}</p>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 truncate">{user.email}</p>
+                </div>
+              </div>
+            </div>
           </div>
         </DrawerContent>
       </Drawer>
 
       {/* Sidebar (desktop) */}
       {!collapsed && (
-        <aside className="hidden lg:flex lg:w-64 flex-col border-r border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900">
-          <div className="flex items-center gap-2 p-6 bg-indigo-600 text-white">
+        <aside className="hidden lg:flex lg:w-64 flex-col border-r border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 shrink-0">
+          <div className="flex items-center gap-2 p-6 bg-indigo-600 text-white shrink-0">
             <div className="w-9 h-9 bg-white/20 rounded-lg flex items-center justify-center">
               <span className="text-xs font-bold">AF</span>
             </div>
             <span className="text-lg font-bold tracking-tight">AppForge<span className="text-indigo-200">AI</span></span>
           </div>
-          <nav className="flex-1 px-4 py-4 space-y-1">
+          <nav className="flex-1 px-4 py-4 space-y-1 shrink-0">
             {navigation.map((item) => {
               const Icon = item.icon;
               return (
@@ -117,10 +149,10 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
               );
             })}
           </nav>
-          <div className="p-4 border-t border-slate-200 dark:border-slate-800">
-            <div className="flex items-center gap-3 p-3 rounded-xl bg-slate-100 dark:bg-slate-800/50">
+          <div className="p-4 border-t border-slate-200 dark:border-slate-800 shrink-0">
+            <div className="flex items-center gap-3 p-3 rounded-xl bg-slate-100 dark:bg-slate-800/50 cursor-pointer" onClick={handleSignOut}>
               <Avatar className="h-8 w-8">
-                <AvatarFallback>JD</AvatarFallback>
+                <AvatarFallback>{user.name.charAt(0).toUpperCase()}</AvatarFallback>
               </Avatar>
               <div className="flex-1 min-w-0">
                 <p className="text-sm font-medium text-slate-900 dark:text-white truncate">{user.name}</p>
@@ -147,6 +179,10 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                 <Menu className="w-5 h-5" />
               </Button>
             )}
+            <Link href="/" className="flex items-center gap-1">
+              <Home className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
+              <span className="text-sm font-semibold text-slate-900 dark:text-white hidden sm:inline">Home</span>
+            </Link>
             <h1 className="text-lg font-semibold text-slate-900 dark:text-white">Dashboard</h1>
           </div>
           <div className="flex items-center gap-4">
@@ -156,7 +192,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
             </div>
             <div className="flex items-center gap-3 p-3 rounded-xl bg-slate-100 dark:bg-slate-800/50 cursor-pointer hover:bg-slate-200 dark:hover:bg-slate-800 transition-colors">
               <Avatar className="h-9 w-9">
-                <AvatarFallback>JD</AvatarFallback>
+                <AvatarFallback>{user.name.charAt(0).toUpperCase()}</AvatarFallback>
               </Avatar>
               <DropdownMenu>
                 <DropdownMenuTrigger className="ml-2 flex items-center gap-2">
@@ -164,8 +200,8 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                   <ChevronRight className="w-4 h-4 text-slate-400" />
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
-                  <DropdownMenuItem>Account settings</DropdownMenuItem>
-                  <DropdownMenuItem>AI Connection Center</DropdownMenuItem>
+                  <DropdownMenuItem onClick={handleAccountSettings}>Account settings</DropdownMenuItem>
+                  <DropdownMenuItem onClick={handleAiConnection}>AI Connection Center</DropdownMenuItem>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem className="text-destructive" onClick={handleSignOut}>
                     Sign out
