@@ -196,7 +196,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         </header>
 
         {/* User dropdown menu */}
-        <div className="fixed top-16 right-4 z-50 w-48" className={userMenuOpen ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none transition-opacity duration-200"}>
+        <div className={`fixed top-16 right-4 z-50 w-48 ${userMenuOpen ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none transition-opacity duration-200"}`} suppressHydrationWarning>
           <div className="rounded-md bg-white dark:bg-slate-900 shadow-lg border border-slate-200 dark:border-slate-800 py-1">
             <div className="px-2 py-2">
               <button onClick={handleAccountSettings} className="flex items-center gap-3 px-3 py-2 text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg w-full text-left">

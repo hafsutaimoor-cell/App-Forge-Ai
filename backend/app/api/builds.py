@@ -118,14 +118,22 @@ async def list_builds(
     ]
 
 
+from pydantic import BaseModel
+
+class BuildCreateRequest(BaseModel):
+    project_id: int
+    build_type: str = "apk"
+
+
 @router.post("")
 async def create_build(
-    project_id: int,
+    request: BuildCreateRequest,
     background_tasks: BackgroundTasks,
-    build_type: str = "apk",
     current_user: models.User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
+    project_id = request.project_id
+    build_type = request.build_type
     project = (
         db.query(models.Project)
         .filter(models.Project.id == project_id, models.Project.owner_id == current_user.id)
