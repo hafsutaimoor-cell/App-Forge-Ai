@@ -87,7 +87,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   };
 
   return (
-    <div className="flex min-h-screen bg-slate-50 dark:bg-slate-950 overflow-y-auto">
+    <div className="flex min-h-screen bg-slate-50 dark:bg-slate-950 overflow-y-auto" suppressHydrationWarning>
       {/* Mobile drawer */}
       <Drawer open={open} onOpenChange={setOpen}>
         <DrawerContent className="sm:hidden">
@@ -164,7 +164,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       )}
 
       {/* Main content */}
-      <div className="flex-1 flex flex-col min-h-0 relative">
+      <div className="flex-1 flex flex-col min-h-0 relative" suppressHydrationWarning>
         {/* Top bar */}
         <header className="flex items-center justify-between px-6 py-4 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 z-10 shrink-0">
           <div className="flex items-center gap-4">
