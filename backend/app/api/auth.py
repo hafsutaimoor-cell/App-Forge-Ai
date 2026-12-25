@@ -96,7 +96,7 @@ def get_or_create_oauth_user(db: Session, email: str, name: str, provider: str):
     user = models.User(
         email=email,
         name=name,
-        password_hash=get_password_hash(os.urandom(32).hex()),  # Random password for OAuth users
+        password_hash=get_password_hash(os.urandom(32).hex()),
     )
     db.add(user)
     db.commit()
@@ -148,7 +148,6 @@ async def google_auth(data: GoogleAuthRequest, db: Session = Depends(get_db)):
         raise HTTPException(status_code=500, detail="Google OAuth not configured")
 
     try:
-        # Verify the Google access token
         token_info_url = f"https://oauth2.googleapis.com/tokeninfo?access_token={data.access_token}"
         response = requests.get(token_info_url)
         if response.status_code != 200:
@@ -156,7 +155,6 @@ async def google_auth(data: GoogleAuthRequest, db: Session = Depends(get_db)):
 
         token_info = response.json()
 
-        # Verify the audience matches our client ID
         if token_info.get("audience") != GOOGLE_CLIENT_ID:
             raise HTTPException(status_code=401, detail="Invalid Google client ID")
 
@@ -187,7 +185,6 @@ async def github_auth(data: GitHubAuthRequest, db: Session = Depends(get_db)):
         raise HTTPException(status_code=500, detail="GitHub OAuth not configured")
 
     try:
-        # Exchange code for access token
         token_response = requests.post(
             "https://github.com/login/oauth/access_token",
             data={
@@ -205,7 +202,6 @@ async def github_auth(data: GitHubAuthRequest, db: Session = Depends(get_db)):
         if not access_token:
             raise HTTPException(status_code=401, detail="No access token from GitHub")
 
-        # Get user info from GitHub
         user_response = requests.get(
             "https://api.github.com/user",
             headers={"Authorization": f"Bearer {access_token}"},
@@ -218,7 +214,6 @@ async def github_auth(data: GitHubAuthRequest, db: Session = Depends(get_db)):
         name = user_info.get("name") or user_info.get("login") or email
 
         if not email:
-            # GitHub might not return email directly, try the emails endpoint
             emails_response = requests.get(
                 "https://api.github.com/user/emails",
                 headers={"Authorization": f"Bearer {access_token}"},
@@ -248,45 +243,6 @@ async def github_auth(data: GitHubAuthRequest, db: Session = Depends(get_db)):
         raise HTTPException(status_code=500, detail=f"GitHub auth error: {str(e)}")
 
 
-@router.get("/auth/google/url")
-async def google_auth_url():
-    """Get Google OAuth authorization URL."""
-    GOOGLE_CLIENT_ID = os.getenv("GOOGLE_CLIENT_ID", "")
-    if not GOOGLE_CLIENT_ID:
-        return {"auth_url": ""}
-
-    scope = "openid email profile"
-    redirect_uri = f"{FRONTEND_URL}/auth/google/callback"
-    auth_url = (
-        f"https://accounts.google.com/o/oauth2/v2/auth"
-        f"?client_id={GOOGLE_CLIENT_ID}"
-        f"&redirect_uri={redirect_uri}"
-        f"&response_type=code"
-        f"&scope={scope}"
-        f"&access_type=offline"
-        f"&prompt=consent"
-    )
-    return {"auth_url": auth_url}
-
-
-@router.get("/auth/github/url")
-async def github_auth_url():
-    """Get GitHub OAuth authorization URL."""
-    GITHUB_CLIENT_ID = os.getenv("GITHUB_CLIENT_ID", "")
-    if not GITHUB_CLIENT_ID:
-        return {"auth_url": ""}
-
-    scope = "user:email"
-    redirect_uri = f"{FRONTEND_URL}/auth/github/callback"
-    auth_url = (
-        f"https://github.com/login/oauth/authorize"
-        f"?client_id={GITHUB_CLIENT_ID}"
-        f"&redirect_uri={redirect_uri}"
-        f"&scope={scope}"
-    )
-    return {"auth_url": auth_url}
-
-
 @router.get("/me")
 async def me(current_user: models.User = Depends(get_current_user)):
     return {
@@ -298,6 +254,4 @@ async def me(current_user: models.User = Depends(get_current_user)):
 
 @router.post("/logout")
 async def logout():
-    # JWT is stateless; client should clear token. This endpoint
-    # exists for API completeness and future token blacklisting.
     return {"message": "Logged out successfully"}

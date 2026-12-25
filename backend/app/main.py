@@ -54,7 +54,8 @@ async def google_auth_url():
     """Get Google OAuth authorization URL."""
     GOOGLE_CLIENT_ID = os.getenv("GOOGLE_CLIENT_ID", "")
     if not GOOGLE_CLIENT_ID:
-        raise HTTPException(status_code=500, detail="Google OAuth not configured")
+        return {"auth_url": ""}
+
     FRONTEND_URL = os.getenv("FRONTEND_URL", "http://localhost:3000")
     scope = "openid email profile"
     redirect_uri = f"{FRONTEND_URL}/auth/google/callback"
@@ -75,7 +76,8 @@ async def github_auth_url():
     """Get GitHub OAuth authorization URL."""
     GITHUB_CLIENT_ID = os.getenv("GITHUB_CLIENT_ID", "")
     if not GITHUB_CLIENT_ID:
-        raise HTTPException(status_code=500, detail="GitHub OAuth not configured")
+        return {"auth_url": ""}
+
     FRONTEND_URL = os.getenv("FRONTEND_URL", "http://localhost:3000")
     scope = "user:email"
     redirect_uri = f"{FRONTEND_URL}/auth/github/callback"
