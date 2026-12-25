@@ -251,8 +251,9 @@ async def github_auth(data: GitHubAuthRequest, db: Session = Depends(get_db)):
 @router.get("/auth/google/url")
 async def google_auth_url():
     """Get Google OAuth authorization URL."""
+    GOOGLE_CLIENT_ID = os.getenv("GOOGLE_CLIENT_ID", "")
     if not GOOGLE_CLIENT_ID:
-        raise HTTPException(status_code=500, detail="Google OAuth not configured")
+        return {"auth_url": ""}
 
     scope = "openid email profile"
     redirect_uri = f"{FRONTEND_URL}/auth/google/callback"
@@ -271,8 +272,9 @@ async def google_auth_url():
 @router.get("/auth/github/url")
 async def github_auth_url():
     """Get GitHub OAuth authorization URL."""
+    GITHUB_CLIENT_ID = os.getenv("GITHUB_CLIENT_ID", "")
     if not GITHUB_CLIENT_ID:
-        raise HTTPException(status_code=500, detail="GitHub OAuth not configured")
+        return {"auth_url": ""}
 
     scope = "user:email"
     redirect_uri = f"{FRONTEND_URL}/auth/github/callback"

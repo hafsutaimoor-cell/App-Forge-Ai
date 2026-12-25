@@ -72,7 +72,7 @@ export default function DashboardPage() {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center h-64">
+      <div className="flex items-center justify-center h-64" suppressHydrationWarning>
         <Clock className="w-8 h-8 text-slate-400 animate-spin" />
       </div>
     );
@@ -80,7 +80,7 @@ export default function DashboardPage() {
 
   if (!isAuthenticated) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-[60vh] text-center px-4">
+      <div className="flex flex-col items-center justify-center min-h-[60vh] text-center px-4" suppressHydrationWarning>
         <Home className="w-12 h-12 text-slate-400 mb-4" />
         <h1 className="text-2xl font-bold text-slate-900 dark:text-white mb-2">Please sign in</h1>
         <p className="text-slate-600 dark:text-slate-400 mb-6">You need to sign in to access the dashboard.</p>
@@ -92,7 +92,7 @@ export default function DashboardPage() {
   }
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-8" suppressHydrationWarning>
       <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Dashboard</h1>

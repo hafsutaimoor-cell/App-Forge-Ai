@@ -200,7 +200,7 @@ export default function AIFixPage({ searchParams }: { searchParams: { buildId?: 
   const allSelected = patches.length > 0 && patches.every((p) => selectedPatches.has(p.file_path));
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-8" suppressHydrationWarning>
       <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
         <div>
           <Link href="/builds">
