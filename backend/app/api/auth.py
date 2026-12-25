@@ -255,3 +255,77 @@ async def me(current_user: models.User = Depends(get_current_user)):
 @router.post("/logout")
 async def logout():
     return {"message": "Logged out successfully"}
+
+
+# In-memory reset token storage (for MVP; production should use database)
+reset_tokens: dict = {}
+
+
+class ForgotPasswordRequest(BaseModel):
+    email: str
+
+
+class ResetPasswordRequest(BaseModel):
+    token: str
+    new_password: str
+
+
+@router.post("/forgot-password")
+async def forgot_password(data: ForgotPasswordRequest, db: Session = Depends(get_db)):
+    """Send password reset link to user's email."""
+    user = db.query(models.User).filter(models.User.email == data.email).first()
+    if not user:
+        return {"message": "If an account exists with this email, a reset link has been sent."}
+
+    # Generate reset token
+    reset_token = jwt.encode(
+        {"sub": user.email, "type": "password_reset"},
+        SECRET_KEY,
+        algorithm=ALGORITHM,
+    )
+    reset_tokens[reset_token] = {
+        "email": user.email,
+        "user_id": user.id,
+        "created_at": datetime.utcnow(),
+    }
+
+    # In production, send email here. For MVP, return the token so user can reset.
+    return {
+        "message": "Password reset link has been sent to your email.",
+        "reset_token": reset_token,  # Remove this in production
+        "reset_url": f"{os.getenv('FRONTEND_URL', 'http://localhost:3000')}/reset-password?token={reset_token}",
+    }
+
+
+@router.post("/reset-password")
+async def reset_password(data: ResetPasswordRequest, db: Session = Depends(get_db)):
+    """Reset password using reset token."""
+    try:
+        payload = jwt.decode(data.token, SECRET_KEY, algorithms=[ALGORITHM])
+        if payload.get("type") != "password_reset":
+            raise HTTPException(status_code=400, detail="Invalid token type")
+        email = payload.get("sub")
+    except JWTError:
+        raise HTTPException(status_code=400, detail="Invalid or expired token")
+
+    # Verify token exists in our store
+    if data.token not in reset_tokens:
+        raise HTTPException(status_code=400, detail="Invalid or expired token")
+
+    token_data = reset_tokens[data.token]
+    if token_data["email"] != email:
+        raise HTTPException(status_code=400, detail="Invalid token")
+
+    user = db.query(models.User).filter(models.User.email == email).first()
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+
+    # Update password
+    user.password_hash = get_password_hash(data.new_password)
+    db.commit()
+
+    # Remove used token
+    del reset_tokens[data.token]
+
+    return {"message": "Password has been reset successfully. You can now login."}
+
