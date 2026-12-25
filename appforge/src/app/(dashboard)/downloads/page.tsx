@@ -160,7 +160,7 @@ export default function DownloadsPage() {
           <Card className="border-slate-200 dark:border-slate-800 h-full">
             <CardHeader>
               <CardTitle className="font-medium">Storage info</CardTitle>
-              <CardDescription>Your current usage and limits.</CardDescription>
+              <CardDescription>Unlimited storage and builds.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-6">
               <div className="space-y-4">
@@ -169,7 +169,7 @@ export default function DownloadsPage() {
                     <p className="text-sm font-medium text-slate-900 dark:text-slate-100">Storage used</p>
                     <p className="text-xs text-slate-500 dark:text-slate-400">{downloads.length} files</p>
                   </div>
-                  <Badge variant="outline" className="text-xs">2 GB limit</Badge>
+                  <Badge variant="outline" className="text-xs">Unlimited</Badge>
                 </div>
                 <div className="w-full bg-slate-200 dark:bg-slate-800 rounded-full h-2">
                   <div className="bg-indigo-600 h-full rounded-full w-[3%]" />
@@ -177,21 +177,16 @@ export default function DownloadsPage() {
                 <div className="flex items-center justify-between">
                   <div>
                     <p className="text-sm font-medium text-slate-900 dark:text-slate-100">Builds this month</p>
-                    <p className="text-xs text-slate-500 dark:text-slate-400">{downloads.length} / 10 used</p>
+                    <p className="text-xs text-slate-500 dark:text-slate-400">{downloads.length} builds</p>
                   </div>
-                  <Badge variant={downloads.length >= 10 ? "destructive" : "outline"} className="text-xs">
-                    {downloads.length >= 10 ? "Limit reached" : "OK"}
-                  </Badge>
+                  <Badge variant="outline">Unlimited</Badge>
                 </div>
               </div>
               <div className="pt-4 border-t border-slate-100 dark:border-slate-800">
-                <CardTitle className="text-sm font-medium mb-3">Upgrade</CardTitle>
+                <CardTitle className="text-sm font-medium mb-3">100% Free</CardTitle>
                 <p className="text-xs text-slate-500 dark:text-slate-400 mb-3">
-                  Need more builds or storage? Upgrade to Pro for unlimited builds and 30-day file retention.
+                  Unlimited builds and storage for all users. No credit card required.
                 </p>
-                <Button className="w-full h-10 text-sm bg-indigo-600 hover:bg-indigo-700">
-                  Upgrade to Pro
-                </Button>
               </div>
             </CardContent>
           </Card>

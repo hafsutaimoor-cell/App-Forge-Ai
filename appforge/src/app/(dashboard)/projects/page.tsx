@@ -119,19 +119,16 @@ export default function ProjectsPage() {
         </div>
 
         <div className="md:col-span-3 lg:col-span-2">
-          <Card className="border-slate-200 dark:border-slate-800 h-full">
+          <Card className="border-slate-200 dark:bg-slate-800/50 h-full">
             <CardHeader>
-              <CardTitle className="font-medium">Project limits</CardTitle>
-              <CardDescription>Free tier project allowances.</CardDescription>
+              <CardTitle className="font-medium">Project Info</CardTitle>
+              <CardDescription>Unlimited builds and projects.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="space-y-4">
                 <div className="flex items-center justify-between">
                   <span className="text-sm text-slate-600 dark:text-slate-400">Active projects</span>
-                  <Badge variant="secondary">{projects.filter((p) => p.status === "active").length} / 5</Badge>
-                </div>
-                <div className="w-full bg-slate-200 dark:bg-slate-800 rounded-full h-2">
-                  <div className="bg-indigo-600 h-full rounded-full w-[{Math.min(projects.length / 5, 1) * 100}%]" />
+                  <Badge variant="secondary">{projects.filter((p) => p.status === "active").length}</Badge>
                 </div>
                 <div className="flex items-center justify-between">
                   <span className="text-sm text-slate-600 dark:text-slate-400">Total builds</span>
@@ -139,15 +136,10 @@ export default function ProjectsPage() {
                     {projects.reduce((sum, p) => sum + (p.builds || 0), 0)}
                   </span>
                 </div>
-              </div>
-              <div className="pt-4 border-t border-slate-100 dark:border-slate-800">
-                <CardTitle className="text-sm font-medium mb-2">Upgrade to Pro</CardTitle>
-                <p className="text-xs text-slate-500 dark:text-slate-400 mb-3">
-                  Unlimited projects, 50 builds/month, priority build queue.
-                </p>
-                <Button className="w-full h-10 text-sm bg-indigo-600 hover:bg-indigo-700">
-                  Upgrade
-                </Button>
+                <div className="flex items-center justify-between">
+                  <span className="text-sm text-slate-600 dark:text-slate-400">Build limit</span>
+                  <Badge variant="outline">Unlimited</Badge>
+                </div>
               </div>
             </CardContent>
           </Card>

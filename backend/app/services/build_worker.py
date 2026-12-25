@@ -60,7 +60,7 @@ class AndroidBuildWorker:
     def __init__(self):
         self.android_home = os.getenv("ANDROID_HOME", os.getenv("ANDROID_SDK_ROOT", ""))
         self.java_home = os.getenv("JAVA_HOME", "")
-        self.build_timeout = int(os.getenv("BUILD_TIMEOUT", "1800"))  # 30 minutes
+        self.build_timeout = int(os.getenv("BUILD_TIMEOUT", "3600"))  # 1 hour unlimited feel
 
     def detect_framework(self, project_path: Path) -> str:
         """Detect Android project framework from file structure."""

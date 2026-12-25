@@ -219,10 +219,10 @@ export default function BuildsPage() {
                 <Separator />
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="text-sm font-medium text-slate-900 dark:text-slate-100">Free tier limit</p>
-                    <p className="text-xs text-slate-500 dark:text-slate-400">10 builds / month</p>
+                    <p className="text-sm font-medium text-slate-900 dark:text-slate-100">Build limit</p>
+                    <p className="text-xs text-slate-500 dark:text-slate-400">Unlimited builds</p>
                   </div>
-                  <Badge variant="outline">{builds.length} used</Badge>
+                  <Badge variant="outline">Unlimited</Badge>
                 </div>
               </div>
 

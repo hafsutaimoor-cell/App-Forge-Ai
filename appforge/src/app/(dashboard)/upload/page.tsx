@@ -345,9 +345,9 @@ export default function UploadPage() {
               <Separator />
               <div className="bg-slate-50 dark:bg-slate-900/50 rounded-xl p-4">
                 <Info className="w-4 h-4 text-slate-500 dark:text-slate-400 mb-2" />
-                <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-                  Free tier: 10 builds/month, 10-minute timeout per build. Android only.
-                </p>
+                  <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                    Unlimited builds. Android only.
+                  </p>
               </div>
             </CardContent>
           </Card>

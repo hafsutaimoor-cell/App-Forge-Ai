@@ -112,7 +112,7 @@ export default function DashboardPage() {
         <StatCard
           title="Total Projects"
           value={stats.totalProjects}
-          change="+3 this month"
+          change="Unlimited builds"
           icon={BarChart3}
           color="text-indigo-600"
           bg="bg-indigo-50 dark:bg-indigo-900/20"
