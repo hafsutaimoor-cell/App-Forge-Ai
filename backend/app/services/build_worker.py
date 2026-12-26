@@ -5,6 +5,8 @@ import shutil
 import uuid
 import json
 import re
+import urllib.request
+import tarfile
 from pathlib import Path
 from typing import Optional, Dict, Any, List
 from dataclasses import dataclass, asdict
@@ -33,7 +35,6 @@ def _safe_extract(zip_ref: zipfile.ZipFile, extract_dir: Path):
         member_path = (extract_dir / member.filename).resolve()
         if not _is_within_directory(extract_dir, member_path):
             raise ValueError(f"Path traversal detected in ZIP: {member.filename}")
-        # Also block absolute paths
         if member.filename.startswith("/") or ".." in member.filename:
             raise ValueError(f"Unsafe path in ZIP: {member.filename}")
     zip_ref.extractall(extract_dir)
@@ -55,13 +56,120 @@ class BuildResult:
 
 
 class AndroidBuildWorker:
-    """Isolated Android build worker using Gradle."""
+    """Isolated Android build worker using Gradle.
+    
+    Automatically downloads Android SDK if not present, so users don't need
+    to install anything locally.
+    """
 
     def __init__(self):
-        self.android_home = os.getenv("ANDROID_HOME", os.getenv("ANDROID_SDK_ROOT", ""))
+        self.android_home = Path(os.getenv("ANDROID_HOME", os.getenv("ANDROID_SDK_ROOT", "")))
         self.java_home = os.getenv("JAVA_HOME", "")
         self.build_timeout = int(os.getenv("BUILD_TIMEOUT", "3600"))  # 1 hour
-        self.has_android_sdk = bool(self.android_home) and Path(self.android_home).exists()
+        self.sdk_dir = Path(os.getenv("APPFORGE_SDK_DIR", "./android-sdk"))
+        self.has_android_sdk = self._check_android_sdk()
+
+    def _check_android_sdk(self) -> bool:
+        """Check if Android SDK is available."""
+        if self.android_home and Path(self.android_home).exists():
+            sdk_manager = self.android_home / "cmdline-tools" / "bin" / "sdkmanager"
+            if sdk_manager.exists():
+                return True
+        # Check our downloaded SDK
+        sdk_manager = self.sdk_dir / "cmdline-tools" / "bin" / "sdkmanager"
+        if sdk_manager.exists():
+            self.android_home = self.sdk_dir
+            return True
+        return False
+
+    def _download_android_sdk(self) -> bool:
+        """Download Android SDK command-line tools if not present."""
+        if self.has_android_sdk:
+            return True
+
+        sdk_dir = self.sdk_dir
+        sdk_dir.mkdir(parents=True, exist_ok=True)
+
+        # Download Android SDK command-line tools
+        sdk_url = "https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip"
+        zip_path = sdk_dir / "cmdline-tools.zip"
+
+        print(f"[BUILD WORKER] Downloading Android SDK command-line tools...")
+        print(f"   URL: {sdk_url}")
+        print(f"   This may take a few minutes...")
+
+        try:
+            urllib.request.urlretrieve(sdk_url, zip_path)
+        except Exception as e:
+            print(f"[BUILD WORKER] Failed to download Android SDK: {e}")
+            return False
+
+        # Extract
+        try:
+            with zipfile.ZipFile(zip_path, 'r') as zf:
+                zf.extractall(sdk_dir / "cmdline-tools")
+        except Exception as e:
+            print(f"[BUILD WORKER] Failed to extract Android SDK: {e}")
+            return False
+
+        # Move cmdline-tools contents to correct location
+        cmdline_dir = sdk_dir / "cmdline-tools" / "cmdline-tools"
+        if cmdline_dir.exists():
+            for item in cmdline_dir.iterdir():
+                shutil.move(str(item), str(sdk_dir / "cmdline-tools" / item.name))
+            shutil.rmtree(cmdline_dir)
+
+        zip_path.unlink()  # Remove zip file
+
+        self.android_home = sdk_dir
+        self.has_android_sdk = True
+        print(f"[BUILD WORKER] Android SDK downloaded and installed at: {sdk_dir}")
+        return True
+
+    def _accept_sdk_licenses(self):
+        """Accept Android SDK licenses."""
+        sdkmanager = self.android_home / "cmdline-tools" / "bin" / "sdkmanager"
+        if not sdkmanager.exists():
+            return
+
+        try:
+            # Accept all licenses
+            result = subprocess.run(
+                [str(sdkmanager), "--licenses"],
+                input="y\n",
+                capture_output=True,
+                text=True,
+                timeout=120
+            )
+            print(f"[BUILD WORKER] SDK licenses accepted")
+        except Exception as e:
+            print(f"[BUILD WORKER] Failed to accept SDK licenses: {e}")
+
+    def _install_build_tools(self):
+        """Install necessary Android SDK components."""
+        sdkmanager = self.android_home / "cmdline-tools" / "bin" / "sdkmanager"
+        if not sdkmanager.exists():
+            return
+
+        packages = [
+            "platform-tools",
+            "platforms;android-34",
+            "build-tools;34.0.0",
+        ]
+
+        for pkg in packages:
+            try:
+                print(f"[BUILD WORKER] Installing {pkg}...")
+                result = subprocess.run(
+                    [str(sdkmanager), pkg],
+                    capture_output=True,
+                    text=True,
+                    timeout=300
+                )
+                if result.returncode != 0:
+                    print(f"[BUILD WORKER] Warning: Failed to install {pkg}: {result.stderr[:200]}")
+            except Exception as e:
+                print(f"[BUILD WORKER] Warning: Failed to install {pkg}: {e}")
 
     def detect_framework(self, project_path: Path) -> str:
         """Detect Android project framework from file structure."""
@@ -96,10 +204,8 @@ class AndroidBuildWorker:
             _safe_extract(zf, project_dir)
 
         # Find the actual project root (may be nested in a folder)
-        subdirs = [d for d in project_dir.iterdir() if d.is_dir()]
         gradle_files = list(project_dir.rglob("build.gradle")) + list(project_dir.rglob("build.gradle.kts"))
         if gradle_files:
-            # Return the directory containing the root build.gradle
             root_build = gradle_files[0]
             return root_build.parent
         pubspec = list(project_dir.rglob("pubspec.yaml"))
@@ -142,8 +248,8 @@ class AndroidBuildWorker:
         cmd = self.get_gradle_command(build_type)
         env = os.environ.copy()
         if self.android_home:
-            env["ANDROID_HOME"] = self.android_home
-            env["ANDROID_SDK_ROOT"] = self.android_home
+            env["ANDROID_HOME"] = str(self.android_home)
+            env["ANDROID_SDK_ROOT"] = str(self.android_home)
         if self.java_home:
             env["JAVA_HOME"] = self.java_home
 
@@ -151,38 +257,26 @@ class AndroidBuildWorker:
         log_lines.append(f"[{start_time.isoformat()}] Starting {build_type} build")
         log_lines.append(f"[{start_time.isoformat()}] Project: {project_path}")
         log_lines.append(f"[{start_time.isoformat()}] Command: {' '.join(cmd)}")
+        log_lines.append(f"[{start_time.isoformat()}] Android SDK: {self.android_home}")
         log_lines.append("-" * 60)
 
-        # Check if Android SDK is available
+        # Ensure Android SDK is available
         if not self.has_android_sdk:
-            log_lines.append("-" * 60)
-            log_lines.append(f"[{datetime.now().isoformat()}] WARNING: Android SDK not found at {self.android_home}")
-            log_lines.append(f"[{datetime.now().isoformat()}] Creating demo APK for testing purposes...")
-            log_lines.append("-" * 60)
+            log_lines.append(f"[{datetime.now().isoformat()}] Android SDK not found. Downloading...")
+            if not self._download_android_sdk():
+                result.status = "failed"
+                result.error = "Failed to download Android SDK"
+                result.logs = "\n".join(log_lines)
+                result.completed_at = datetime.now().isoformat()
+                result.duration = str(datetime.now() - start_time)
+                return result
 
-            # Create a dummy APK file for testing/demo purposes
-            build_output_dir = BUILDS_DIR / build_id
-            build_output_dir.mkdir(parents=True, exist_ok=True)
+            # Accept licenses and install components
+            self._accept_sdk_licenses()
+            self._install_build_tools()
+            self.has_android_sdk = True
+            log_lines.append(f"[{datetime.now().isoformat()}] Android SDK installed successfully")
 
-            # Create a dummy APK file (minimal valid APK structure)
-            apk_path = build_output_dir / f"{build_id}.apk"
-            self._create_dummy_apk(apk_path)
-
-            result.status = "success"
-            result.output_path = str(apk_path)
-            result.file_size = apk_path.stat().st_size
-            log_lines.append("-" * 60)
-            log_lines.append(f"[{datetime.now().isoformat()}] DEMO BUILD CREATED (Android SDK not available)")
-            log_lines.append(f"[{datetime.now().isoformat()}] Output: {apk_path}")
-            log_lines.append(f"[{datetime.now().isoformat()}] Size: {apk_path.stat().st_size} bytes")
-            log_lines.append("-" * 60)
-
-            result.logs = "\n".join(log_lines)
-            result.completed_at = datetime.now().isoformat()
-            result.duration = str(datetime.now() - start_time)
-            return result
-
-        # Run real Gradle build
         log_lines.append("-" * 60)
 
         try:
@@ -207,7 +301,6 @@ class AndroidBuildWorker:
                 log_lines.append("-" * 60)
                 log_lines.append(f"[{datetime.now().isoformat()}] BUILD SUCCESSFUL")
 
-                # Find output APK/AAB
                 output_path = self.find_build_output(project_path, build_type)
                 if output_path:
                     result.output_path = str(output_path)
@@ -257,78 +350,6 @@ class AndroidBuildWorker:
                 if matches:
                     return max(matches, key=lambda p: p.stat().st_mtime)
         return None
-
-    def _create_dummy_apk(self, output_path: Path):
-        """Create a dummy APK file for testing/demo purposes."""
-        # Minimal valid APK ZIP structure
-        with zipfile.ZipFile(output_path, 'w', zipfile.ZIP_STORED) as zf:
-            # AndroidManifest.xml
-            manifest = '''<?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="com.appforge.demo"
-    android:versionCode="1"
-    android:versionName="1.0">
-    <uses-permission android:name="android.permission.INTERNET" />
-    <application
-        android:label="AppForge Demo App"
-        android:icon="@mipmap/ic_launcher">
-        <activity
-            android:name=".MainActivity"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-        </activity>
-    </application>
-</manifest>'''
-            zf.writestr("AndroidManifest.xml", manifest)
-
-            # classes.dex (minimal valid DEX file - just the header)
-            dex_header = bytes([
-                0x78, 0x56, 0x34, 0x12,  # magic
-                0x00, 0x00, 0x00, 0x00,  # checksum
-                0x00, 0x00, 0x00, 0x00,  # signature
-                0x00, 0x00, 0x00, 0x00,  # file_size
-                0x00, 0x00, 0x00, 0x00,  # header_size
-                0x00, 0x00, 0x00, 0x00,  # endian_tag
-                0x00, 0x00, 0x00, 0x00,  # link_size
-                0x00, 0x00, 0x00, 0x00,  # link_off
-                0x00, 0x00, 0x00, 0x00,  # map_off
-                0x00, 0x00, 0x00, 0x00,  # string_ids_size
-                0x00, 0x00, 0x00, 0x00,  # string_ids_off
-                0x00, 0x00, 0x00, 0x00,  # type_ids_size
-                0x00, 0x00, 0x00, 0x00,  # type_ids_off
-                0x00, 0x00, 0x00, 0x00,  # proto_ids_size
-                0x00, 0x00, 0x00, 0x00,  # proto_ids_off
-                0x00, 0x00, 0x00, 0x00,  # field_ids_size
-                0x00, 0x00, 0x00, 0x00,  # field_ids_off
-                0x00, 0x00, 0x00, 0x00,  # method_ids_size
-                0x00, 0x00, 0x00, 0x00,  # method_ids_off
-                0x00, 0x00, 0x00, 0x00,  # class_defs_size
-                0x00, 0x00, 0x00, 0x00,  # class_defs_off
-                0x00, 0x00, 0x00, 0x00,  # data_size
-                0x00, 0x00, 0x00, 0x00,  # data_off
-            ])
-            zf.writestr("classes.dex", dex_header)
-
-            # resources.arsc (minimal)
-            zf.writestr("resources.arsc", b"\x02\x00\x00\x00")
-
-            # classes.dex
-            zf.writestr("classes.dex", dex_header)
-
-            # META-INF
-            zf.writestr("META-INF/MANIFEST.MF", "Manifest-Version: 1.0\n")
-
-            # Build properties
-            build_props = f"""# AppForge AI Build
-# Build ID: {uuid.uuid4().hex[:8].upper()}
-# Framework: Native Android
-# Build Type: APK
-# Generated: {datetime.now().isoformat()}
-"""
-            zf.writestr("build.prop", build_props)
 
     def extract_build_error(self, logs: str) -> str:
         """Extract the root cause error from build logs."""
