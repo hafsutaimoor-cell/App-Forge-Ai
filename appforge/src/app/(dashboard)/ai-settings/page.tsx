@@ -1,27 +1,15 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
+import Link from "next/link";
+import { Mail, Lock, Eye, EyeOff, ArrowLeft, Lock as LockIcon, Play, AlertCircle, CheckCircle2, Settings, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
+import { Separator } from "@/components/ui/separator";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
-import { Separator } from "@/components/ui/separator";
-import {
-  Zap,
-  ShieldCheck,
-  Lock,
-  Database,
-  Globe,
-  Play,
-  Save,
-  AlertCircle,
-  CheckCircle2,
-  Settings,
-  RefreshCw,
-} from "lucide-react";
-import Link from "next/link";
 import { api } from "@/lib/api";
 import { useToast } from "@/components/ui/use-toast";
 
@@ -35,6 +23,8 @@ export default function AISettingsPage() {
   const [connected, setConnected] = useState(false);
   const [defaultModel, setDefaultModel] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [connectionError, setConnectionError] = useState<string | null>(null);
+  const [connectionSuccess, setConnectionSuccess] = useState<string | null>(null);
   const { toast } = useToast();
 
   useEffect(() => {
@@ -58,23 +48,39 @@ export default function AISettingsPage() {
 
   const handleTest = async () => {
     setTesting(true);
+    setError(null);
+    setConnectionSuccess(null);
+    setConnectionError(null);
     try {
-      await api.testAIConnection({
+      const response = await api.testAIConnection({
         provider,
         api_key: apiKey,
         model,
         endpoint: provider === "custom" ? customEndpoint : undefined,
       });
-      setConnected(true);
-      toast({
-        title: "Connection successful",
-        description: `Connected to ${selectedProvider?.label}`,
-      });
+      if (response.connected) {
+        setConnected(true);
+        setConnectionSuccess(response.message || "Connection successful");
+        toast({
+          title: "Connection successful",
+          description: `Connected to ${selectedProvider?.label}`,
+        });
+      } else {
+        setConnected(false);
+        setConnectionError(response.message || "Invalid API key");
+        toast({
+          title: "Connection failed",
+          description: response.message || "Invalid API key",
+          variant: "destructive",
+        });
+      }
     } catch (err: any) {
+      const errorMsg = err.response?.data?.detail || err.message || "Connection failed";
       setConnected(false);
+      setConnectionError(errorMsg);
       toast({
         title: "Connection failed",
-        description: err.message,
+        description: errorMsg,
         variant: "destructive",
       });
     } finally {
@@ -222,78 +228,87 @@ export default function AISettingsPage() {
                     Save connection
                   </Button>
                 </div>
-              </form>
-            </CardContent>
-            {connected && (
-              <CardFooter className="bg-green-50 dark:bg-green-900/20 border-green-100 dark:border-green-800">
-                <div className="flex items-center gap-3">
-                  <CheckCircle2 className="w-5 h-5 text-green-600 dark:text-green-400" />
-                  <div>
-                    <p className="text-sm font-medium text-green-800 dark:text-green-400">Connection successful</p>
-                    <p className="text-xs text-green-600 dark:text-green-400">
-                      Provider: {selectedProvider?.label} • Model: {model}
-                    </p>
-                  </div>
-                </div>
-              </CardFooter>
-            )}
-          </Card>
-        </div>
-
-        <div className="md:col-span-4 lg:col-span-5">
-          <Card className="border-slate-200 dark:border-slate-800 h-full">
-            <CardHeader>
-              <CardTitle className="font-medium">Supported providers</CardTitle>
-              <CardDescription>
-                Connect any AI provider you already use.
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              {providers.map((p) => {
-                const Icon = p.value === "ollama" ? Database : p.value === "custom" ? Globe : Zap;
-                return (
-                  <div key={p.value} className="flex items-center gap-3 p-3 rounded-xl border border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-900">
-                    <div className="w-8 h-8 rounded-lg bg-indigo-100 dark:bg-indigo-900/30 flex items-center justify-center text-indigo-600 dark:text-indigo-400">
-                      <Icon className="w-4 h-4" />
-                    </div>
-                    <div className="flex-1">
-                      <p className="text-sm font-medium text-slate-900 dark:text-slate-100">{p.label}</p>
-                      <p className="text-xs text-slate-500 dark:text-slate-400">{p.endpoint || "Custom endpoint"}</p>
+              </CardContent>
+              {connectionError && (
+                <CardFooter className="bg-red-50 dark:bg-red-900/20 border border-red-100 dark:border-red-800">
+                  <div className="flex items-center gap-3">
+                    <AlertCircle className="w-5 h-5 text-red-600 dark:text-red-400" />
+                    <div>
+                      <p className="text-sm font-medium text-red-800 dark:text-red-400">Connection failed</p>
+                      <p className="text-xs text-red-600 dark:text-red-300">{connectionError}</p>
                     </div>
                   </div>
-                );
-              })}
-            </CardContent>
-          </Card>
+                </CardFooter>
+              )}
+              {connectionSuccess && (
+                <CardFooter className="bg-green-50 dark:bg-green-900/20 border border-green-100 dark:border-green-800">
+                  <div className="flex items-center gap-3">
+                    <CheckCircle2 className="w-5 h-5 text-green-600 dark:text-green-400" />
+                    <div>
+                      <p className="text-sm font-medium text-green-800 dark:text-green-400">Connection successful</p>
+                      <p className="text-xs text-green-600 dark:text-green-400">{connectionSuccess}</p>
+                    </div>
+                  </div>
+                </CardFooter>
+              )}
+            </Card>
+          </div>
 
-          <Card className="border-slate-200 dark:border-slate-800 mt-6 h-full">
-            <CardHeader>
-              <CardTitle className="font-medium">How AI is used</CardTitle>
-              <CardDescription>
-                AppForge AI uses AI only when deeper reasoning is needed.
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="flex items-start gap-3">
-                <CheckCircle2 className="w-4 h-4 text-green-500 shrink-0 mt-0.5" />
-                <div className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
-                  Deterministic diagnostics run first — AI is called only when deeper reasoning is required.
+          <div className="md:col-span-4 lg:col-span-5">
+            <Card className="border-slate-200 dark:border-slate-800 h-full">
+              <CardHeader>
+                <CardTitle className="font-medium">Supported providers</CardTitle>
+                <CardDescription>
+                  Connect any AI provider you already use.
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                {providers.map((p) => {
+                  const Icon = p.value === "ollama" ? Database : p.value === "custom" ? Globe : Zap;
+                  return (
+                    <div key={p.value} className="flex items-center gap-3 p-3 rounded-xl border border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-900">
+                      <div className="w-8 h-8 rounded-lg bg-indigo-100 dark:bg-indigo-900/30 flex items-center justify-center text-indigo-600 dark:text-indigo-400">
+                        <Icon className="w-4 h-4" />
+                      </div>
+                      <div className="flex-1">
+                        <p className="text-sm font-medium text-slate-900 dark:text-slate-100">{p.label}</p>
+                        <p className="text-xs text-slate-600 dark:text-slate-400">{p.endpoint || "Custom endpoint"}</p>
+                      </div>
+                    </div>
+                  );
+                })}
+              </CardContent>
+            </Card>
+
+            <Card className="border-slate-200 dark:border-slate-800 mt-6 h-full">
+              <CardHeader>
+                <CardTitle className="font-medium">How AI is used</CardTitle>
+                <CardDescription>
+                  AppForge AI uses AI only when deeper reasoning is needed.
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="flex items-start gap-3">
+                  <CheckCircle2 className="w-4 h-4 text-green-500 shrink-0 mt-0.5" />
+                  <div className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+                    Deterministic diagnostics run first — AI is called only when deeper reasoning is required.
+                  </div>
                 </div>
-              </div>
-              <div className="flex items-start gap-3">
-                <CheckCircle2 className="w-4 h-4 text-green-500 shrink-0 mt-0.5" />
-                <div className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
-                  Proposed patches are applied to a separate source snapshot with a diff for your review.
+                <div className="flex items-start gap-3">
+                  <CheckCircle2 className="w-4 h-4 text-green-500 shrink-0 mt-0.5" />
+                  <div className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+                    Proposed patches are applied to a separate source snapshot with a diff for your review.
+                  </div>
                 </div>
-              </div>
-              <div className="flex items-start gap-3">
-                <CheckCircle2 className="w-4 h-4 text-green-500 shrink-0 mt-0.5" />
-                <div className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
-                  You control your provider, model and spending. Your keys, your data.
+                <div className="flex items-start gap-3">
+                  <CheckCircle2 className="w-4 h-4 text-green-500 shrink-0 mt-0.5" />
+                  <div className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+                    You control your provider, model and spending. Your keys, your data.
+                  </div>
                 </div>
-              </div>
-            </CardContent>
-          </Card>
+              </CardContent>
+            </Card>
+          </div>
         </div>
       </div>
     </div>
