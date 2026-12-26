@@ -5,7 +5,6 @@ from app import models
 from app.api.auth import get_current_user
 from app.services.qa_service import qa_service
 from typing import List, Dict, Any
-import asyncio
 
 router = APIRouter()
 
@@ -40,7 +39,7 @@ async def run_qa_tests(
         )
 
     output_path = build.output_path
-    result = asyncio.run(qa_service.run_qa_tests(build_id, output_path))
+    result = await qa_service.run_qa_tests(build_id, output_path)
 
     # Save report to database
     tests_passed = sum(1 for t in result.tests if t.status == "passed")

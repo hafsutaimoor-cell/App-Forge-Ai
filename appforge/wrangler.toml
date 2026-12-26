@@ -8,4 +8,4 @@
 
 [[proxies]]
   source = "/api/*"
-  destination = "https://your-backend-url.com/api/*"
+  destination = "http://localhost:8000/api/*"

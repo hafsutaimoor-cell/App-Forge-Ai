@@ -1,6 +1,7 @@
 import json
 import uuid
 import time
+import os
 from typing import Optional, Dict, Any, Callable
 from datetime import datetime
 from pathlib import Path
@@ -24,7 +25,7 @@ class BuildJobQueue:
 
     def __init__(self, redis_url: Optional[str] = None):
         self.redis_client = None
-        self.redis_url = redis_url or os_getenv("REDIS_URL", "redis://localhost:6379/0")
+        self.redis_url = redis_url or os.getenv("REDIS_URL", "redis://localhost:6379/0")
 
         if REDIS_AVAILABLE:
             try:
@@ -166,8 +167,3 @@ class BuildJobQueue:
 # Global queue instance
 build_queue = BuildJobQueue()
 
-
-def os_getenv(key: str, default: str = "") -> str:
-    """Get environment variable."""
-    import os
-    return os.getenv(key, default)

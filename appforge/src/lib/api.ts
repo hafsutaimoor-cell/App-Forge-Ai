@@ -5,10 +5,13 @@ class ApiClient {
     endpoint: string,
     options: RequestInit = {}
   ): Promise<T> {
-    const headers: Record<string, string> = {
-      "Content-Type": "application/json",
-      ...options.headers,
-    };
+    const headers: Record<string, string> = {};
+
+    // Only set Content-Type: application/json for non-FormData requests
+    // For FormData (file uploads), browser sets Content-Type with boundary automatically
+    if (!(options.body instanceof FormData)) {
+      headers["Content-Type"] = "application/json";
+    }
 
     const token = typeof localStorage !== "undefined" ? localStorage.getItem("token") : null;
     if (token) {
