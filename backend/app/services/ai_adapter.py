@@ -86,6 +86,33 @@ class OpenAICompatibleAdapter(AIAdapter):
         async with httpx.AsyncClient(timeout=60.0) as client:
             try:
                 resp = await client.post(url, headers=headers, json=payload)
+                
+                # Check specific error codes
+                if resp.status_code == 401:
+                    return AIResponse(
+                        content="",
+                        model=self.model,
+                        provider="openai-compatible",
+                        success=False,
+                        error="Invalid API key. Please check your API key.",
+                    )
+                if resp.status_code == 402:
+                    return AIResponse(
+                        content="",
+                        model=self.model,
+                        provider="openai-compatible",
+                        success=False,
+                        error="Insufficient quota. Your account has run out of credits.",
+                    )
+                if resp.status_code == 429:
+                    return AIResponse(
+                        content="",
+                        model=self.model,
+                        provider="openai-compatible",
+                        success=False,
+                        error="Rate limit exceeded. Please try again later or check your API provider quota.",
+                    )
+                
                 resp.raise_for_status()
                 data = resp.json()
                 content = data["choices"][0]["message"]["content"]
@@ -94,6 +121,14 @@ class OpenAICompatibleAdapter(AIAdapter):
                     model=self.model,
                     provider="openai-compatible",
                     success=True,
+                )
+            except httpx.HTTPStatusError as e:
+                return AIResponse(
+                    content="",
+                    model=self.model,
+                    provider="openai-compatible",
+                    success=False,
+                    error=f"API error (HTTP {e.response.status_code}): {e.response.text[:200]}",
                 )
             except Exception as e:
                 return AIResponse(
@@ -133,6 +168,32 @@ class AnthropicAdapter(AIAdapter):
         async with httpx.AsyncClient(timeout=60.0) as client:
             try:
                 resp = await client.post(url, headers=headers, json=payload)
+                
+                if resp.status_code == 401:
+                    return AIResponse(
+                        content="",
+                        model=self.model,
+                        provider="anthropic",
+                        success=False,
+                        error="Invalid API key. Please check your Anthropic API key.",
+                    )
+                if resp.status_code == 402:
+                    return AIResponse(
+                        content="",
+                        model=self.model,
+                        provider="anthropic",
+                        success=False,
+                        error="Insufficient quota. Your Anthropic account has run out of credits.",
+                    )
+                if resp.status_code == 429:
+                    return AIResponse(
+                        content="",
+                        model=self.model,
+                        provider="anthropic",
+                        success=False,
+                        error="Rate limit exceeded. Please try again later or check your Anthropic quota.",
+                    )
+                
                 resp.raise_for_status()
                 data = resp.json()
                 content = data["content"][0]["text"]
@@ -141,6 +202,14 @@ class AnthropicAdapter(AIAdapter):
                     model=self.model,
                     provider="anthropic",
                     success=True,
+                )
+            except httpx.HTTPStatusError as e:
+                return AIResponse(
+                    content="",
+                    model=self.model,
+                    provider="anthropic",
+                    success=False,
+                    error=f"API error (HTTP {e.response.status_code}): {e.response.text[:200]}",
                 )
             except Exception as e:
                 return AIResponse(
@@ -174,6 +243,53 @@ class GeminiAdapter(AIAdapter):
         async with httpx.AsyncClient(timeout=60.0) as client:
             try:
                 resp = await client.post(url, json=payload)
+                
+                if resp.status_code == 400:
+                    # Gemini uses 400 for both invalid key and other errors
+                    try:
+                        error_data = resp.json()
+                        error_msg = error_data.get("error", {}).get("message", "")
+                        if "API key" in error_data.get("error", {}).get("message", ""):
+                            return AIResponse(
+                                content="",
+                                model=self.model,
+                                provider="gemini",
+                                success=False,
+                                error="Invalid API key. Please check your Google Gemini API key.",
+                            )
+                            return AIResponse(
+                                content="",
+                                model=self.model,
+                                provider="gemini",
+                                success=False,
+                                error=f"Invalid API key: {error_data.get('error', {}).get('message', '')}",
+                            )
+                    except:
+                        pass
+                    return AIResponse(
+                        content="",
+                        model=self.model,
+                        provider="gemini",
+                        success=False,
+                        error="Invalid API key or request error.",
+                    )
+                if resp.status_code == 403:
+                    return AIResponse(
+                        content="",
+                        model=self.model,
+                        provider="gemini",
+                        success=False,
+                        error="API key does not have permission to access this model.",
+                    )
+                if resp.status_code == 429:
+                    return AIResponse(
+                        content="",
+                        model=self.model,
+                        provider="gemini",
+                        success=False,
+                        error="Rate limit exceeded. Please try again later or check your Gemini quota.",
+                    )
+                
                 resp.raise_for_status()
                 data = resp.json()
                 content = data["candidates"][0]["content"]["parts"][0]["text"]
@@ -182,6 +298,14 @@ class GeminiAdapter(AIAdapter):
                     model=self.model,
                     provider="gemini",
                     success=True,
+                )
+            except httpx.HTTPStatusError as e:
+                return AIResponse(
+                    content="",
+                    model=self.model,
+                    provider="gemini",
+                    success=False,
+                    error=f"API error (HTTP {e.response.status_code}): {e.response.text[:200]}",
                 )
             except Exception as e:
                 return AIResponse(
